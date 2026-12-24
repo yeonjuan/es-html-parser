@@ -1,9 +1,3 @@
-export const INCOMPLETE_CLOSING_TAG_PATTERN = /<\/[^>]+$/;
-
-export const CLOSING_SCRIPT_TAG_PATTERN = /<\/script\s*>/i;
-
-export const CLOSING_STYLE_TAG_PATTERN = /<\/style\s*>/i;
-
 /**
  * Elements whose content is text up to the matching end tag:
  * escapable raw text (RCDATA) and raw text (RAWTEXT) elements, except script and style.

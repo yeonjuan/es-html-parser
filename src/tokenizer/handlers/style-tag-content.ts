@@ -1,31 +1,11 @@
-import {
-  INCOMPLETE_CLOSING_TAG_PATTERN,
-  TokenizerContextTypes,
-  TokenTypes,
-} from "../../constants";
+import { TokenizerContextTypes, TokenTypes } from "../../constants";
 import { Range, TokenizerState } from "../../types";
 import { calculateTokenPosition, createParts } from "../../utils";
 import { CharsBuffer } from "../chars-buffer";
-
-const CLOSING_STYLE_TAG_PATTERN = /<\/style\s*>/i;
+import { parseRawText } from "./raw-text";
 
 export function parse(chars: CharsBuffer, state: TokenizerState) {
-  if (
-    chars.value() === "<" ||
-    chars.value() === "</" ||
-    INCOMPLETE_CLOSING_TAG_PATTERN.test(chars.value())
-  ) {
-    state.sourceCode.next();
-    return;
-  }
-
-  if (CLOSING_STYLE_TAG_PATTERN.test(chars.value())) {
-    return parseClosingStyleTag(state);
-  }
-
-  state.accumulatedContent.concatBuffer(state.decisionBuffer);
-  state.decisionBuffer.clear();
-  state.sourceCode.next();
+  parseRawText(chars, state, "style", parseClosingStyleTag);
 }
 
 function parseClosingStyleTag(state: TokenizerState) {

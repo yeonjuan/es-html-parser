@@ -1,34 +1,14 @@
-import {
-  TokenizerContextTypes,
-  INCOMPLETE_CLOSING_TAG_PATTERN,
-  TokenTypes,
-} from "../../constants";
+import { TokenizerContextTypes, TokenTypes } from "../../constants";
 import { calculateTokenPosition, createParts } from "../../utils";
 import { Range, TokenizerState } from "../../types";
 import { CharsBuffer } from "../chars-buffer";
+import { parseRawText } from "./raw-text";
 
 export function parse(chars: CharsBuffer, state: TokenizerState) {
-  if (
-    chars.value() === "<" ||
-    chars.value() === "</" ||
-    INCOMPLETE_CLOSING_TAG_PATTERN.test(chars.value())
-  ) {
-    state.sourceCode.next();
-    return;
-  }
-  const regex = new RegExp(
-    "</" +
-      state.contextParams[TokenizerContextTypes.CustomTagRawContent]?.tagName +
-      "\\s*>"
-  );
+  const tagName =
+    state.contextParams[TokenizerContextTypes.CustomTagRawContent]?.tagName!;
 
-  if (regex.test(chars.value())) {
-    return parseClosingCustomTag(state);
-  }
-
-  state.accumulatedContent.concatBuffer(state.decisionBuffer);
-  state.decisionBuffer.clear();
-  state.sourceCode.next();
+  parseRawText(chars, state, tagName, parseClosingCustomTag);
 }
 
 function parseClosingCustomTag(state: TokenizerState) {

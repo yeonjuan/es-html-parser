@@ -1,30 +1,11 @@
-import {
-  TokenizerContextTypes,
-  INCOMPLETE_CLOSING_TAG_PATTERN,
-  CLOSING_SCRIPT_TAG_PATTERN,
-  TokenTypes,
-} from "../../constants";
+import { TokenizerContextTypes, TokenTypes } from "../../constants";
 import { calculateTokenPosition, createParts } from "../../utils";
 import { Range, TokenizerState } from "../../types";
 import { CharsBuffer } from "../chars-buffer";
+import { parseRawText } from "./raw-text";
 
 export function parse(chars: CharsBuffer, state: TokenizerState) {
-  if (
-    chars.value() === "<" ||
-    chars.value() === "</" ||
-    INCOMPLETE_CLOSING_TAG_PATTERN.test(chars.value())
-  ) {
-    state.sourceCode.next();
-    return;
-  }
-
-  if (CLOSING_SCRIPT_TAG_PATTERN.test(chars.value())) {
-    return parseClosingScriptTag(state);
-  }
-
-  state.accumulatedContent.concatBuffer(state.decisionBuffer);
-  state.decisionBuffer.clear();
-  state.sourceCode.next();
+  parseRawText(chars, state, "script", parseClosingScriptTag);
 }
 
 function parseClosingScriptTag(state: TokenizerState) {

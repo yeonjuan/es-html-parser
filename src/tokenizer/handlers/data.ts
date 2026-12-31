@@ -1,6 +1,7 @@
 import { TokenizerContextTypes, TokenTypes } from "../../constants";
 import { calculateTokenPosition, createParts } from "../../utils";
 import { Range, AnyToken, TokenizerState } from "../../types";
+import { Chars, CharsType } from "../chars";
 import { CharsBuffer } from "../chars-buffer";
 
 const COMMENT_START = "<!--";
@@ -21,6 +22,16 @@ export function parse(chars: CharsBuffer, state: TokenizerState) {
     return;
   }
 
+  if (value === "<<" && !chars.hasTemplate()) {
+    // In "<<span>" only the first "<" is text. Reconsume the second "<".
+    const index = state.sourceCode.index();
+    state.accumulatedContent.concat(
+      new Chars(CharsType.HTML, "<", [index - 1, index])
+    );
+    state.decisionBuffer.clear();
+    return;
+  }
+
   if (value === COMMENT_START) {
     return parseCommentOpen(state);
   }
@@ -33,25 +44,20 @@ export function parse(chars: CharsBuffer, state: TokenizerState) {
   if (value.toUpperCase() === "<!DOCTYPE") {
     return parseDoctypeOpen(state);
   }
-  state.accumulatedContent.concatBuffer(state.decisionBuffer);
-  state.decisionBuffer.clear();
+
+  appendBufferToText(state);
   state.sourceCode.next();
 }
 
+function appendBufferToText(state: TokenizerState) {
+  state.accumulatedContent.concatBuffer(state.decisionBuffer);
+  state.decisionBuffer.clear();
+}
+
 export function handleContentEnd(state: TokenizerState) {
-  const textContent =
-    state.accumulatedContent.value() + state.decisionBuffer.value();
-
-  if (textContent.length !== 0) {
-    const position = calculateTokenPosition(state, { keepBuffer: false });
-
-    state.tokens.push({
-      type: TokenTypes.Text,
-      value: textContent,
-      range: position.range,
-      loc: position.loc,
-      parts: createParts(state, TokenTypes.Text),
-    });
+  appendBufferToText(state);
+  if (state.accumulatedContent.length() !== 0) {
+    state.tokens.push(generateTextToken(state));
   }
 }
 

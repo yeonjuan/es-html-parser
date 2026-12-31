@@ -5,7 +5,7 @@ import { Chars, CharsType } from "../chars";
 import { CharsBuffer } from "../chars-buffer";
 
 const COMMENT_START = "<!--";
-const OPEN_TAG_START_PATTERN = /^<\w/;
+const OPEN_TAG_START_PATTERN = /^<[a-zA-Z]/;
 
 export function parse(chars: CharsBuffer, state: TokenizerState) {
   const value = chars.value();

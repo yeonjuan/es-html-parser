@@ -31,6 +31,23 @@ describe("less-than signs in text", () => {
     }
   );
 
+  test.each(["1<2", "1<<2", "a<_b", "a<<_b"])(
+    "%j is text because a tag name starts with a letter",
+    (text) => {
+      const { ast } = parse(`<p>${text}</p><b>x</b>`);
+      expect(ast.children).toMatchObject([
+        {
+          name: "p",
+          children: [
+            { type: NodeTypes.Text, value: text, range: [3, 3 + text.length] },
+          ],
+          close: { value: "</p>" },
+        },
+        { name: "b", children: [{ type: NodeTypes.Text, value: "x" }] },
+      ]);
+    }
+  );
+
   test.each(["<", "a<", "<!", "<!-", "<!DOCTYP", "<<<"])(
     "the text token and node include %j through the end of input",
     (html) => {

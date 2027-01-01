@@ -10,5 +10,13 @@ export function parseCloseTagName(closeTagTokenContent: string): string {
     );
   }
 
-  return match[1].trim().toLowerCase();
+  const content = match[1].trim().toLowerCase();
+
+  // The ">" of the end tag is missing, e.g. "</div\n<p>".
+  if (content.includes("<")) {
+    return content;
+  }
+
+  // An end tag can have (ignored) attributes or a slash, e.g. `</div id="foo">`.
+  return content.split(/\s/, 1)[0].replace(/\/$/, "");
 }

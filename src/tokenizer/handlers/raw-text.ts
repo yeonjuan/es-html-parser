@@ -14,18 +14,23 @@ export function parseRawText(
 ) {
   if (!chars.hasTemplate()) {
     const value = chars.value();
+    const char = state.sourceCode.current().value;
 
-    if (isEndTag(value, tagName)) {
-      return parseEndTag(state);
+    if (value.length > 1 && char === "<") {
+      return parseEndTagRestart(state);
     }
 
-    if (isIncompleteEndTag(value, tagName)) {
+    if (isInEndTag(value, char, tagName)) {
+      if (char === ">") {
+        return parseEndTag(state);
+      }
       state.sourceCode.next();
       return;
     }
 
-    if (value.length > 1 && value.endsWith("<")) {
-      return parseEndTagRestart(state);
+    if (`</${tagName}`.startsWith(value.toLowerCase())) {
+      state.sourceCode.next();
+      return;
     }
   }
 
@@ -34,20 +39,14 @@ export function parseRawText(
   state.sourceCode.next();
 }
 
-function isIncompleteEndTag(value: string, tagName: string): boolean {
-  const endTagStart = `</${tagName}`;
-  const lowerCased = value.toLowerCase();
+/**
+ * A whitespace, "/" or ">" after `</tagName` makes it an end tag.
+ * Everything from there up to ">" belongs to it, e.g. `</script type="module">`.
+ */
+function isInEndTag(value: string, char: string, tagName: string): boolean {
+  const extraLength = value.length - "</".length - tagName.length;
 
-  return (
-    endTagStart.startsWith(lowerCased) || lowerCased.trimEnd() === endTagStart
-  );
-}
-
-function isEndTag(value: string, tagName: string): boolean {
-  return (
-    value.endsWith(">") &&
-    value.slice(0, -1).trimEnd().toLowerCase() === `</${tagName}`
-  );
+  return extraLength > 1 || (extraLength === 1 && /[\s/>]/.test(char));
 }
 
 /**

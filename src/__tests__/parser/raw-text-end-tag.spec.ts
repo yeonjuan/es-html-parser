@@ -26,6 +26,8 @@ describe("end tag of raw text", () => {
         "a </",
         `a </${name}`,
         `a </${name}s`,
+        `a </${name}s> b`,
+        `a </${name} id="a" `,
       ])("content %j ends at the end tag", (content) => {
         const { element, contentNode, p } = parseElement(name, content);
         const start = `<${name}>`.length;
@@ -44,6 +46,19 @@ describe("end tag of raw text", () => {
 
         expect(contentNode.value).toBe("a <");
         expect(element.close.value).toBe(close);
+        expect(p.name).toBe("p");
+      });
+
+      test.each([
+        `</${name} type="text/plain">`,
+        `</${name}\n  id="a"\n  class="b"\n>`,
+        `</${name}/>`,
+      ])("end tag can have attributes or a slash: %j", (close) => {
+        const { element, contentNode, p } = parseElement(name, "a", close);
+
+        expect(contentNode.value).toBe("a");
+        expect(element.close.value).toBe(close);
+        expect(element.range[1]).toBe(p.range[0]);
         expect(p.name).toBe("p");
       });
     }
